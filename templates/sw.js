@@ -12,10 +12,10 @@ self.addEventListener('push', function(event) {
         try {
             data = event.data.json();
         } catch (e) {
-            data = { title: 'Cleo', body: event.data.text() };
+            data = { title: 'Bady', body: event.data.text() };
         }
     } else {
-        data = { title: 'Cleo', body: 'Новое уведомление' };
+        data = { title: 'Bady', body: 'Новое уведомление' };
     }
 
     const options = {
@@ -26,7 +26,7 @@ self.addEventListener('push', function(event) {
     };
 
     event.waitUntil(
-        self.registration.showNotification(data.title || 'Cleo', options)
+        self.registration.showNotification(data.title || 'Bady', options)
     );
 });  
 

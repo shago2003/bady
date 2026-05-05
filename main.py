@@ -146,7 +146,7 @@ def init_db():
     cols_u = [r["name"] for r in cur.execute("PRAGMA table_info(users)").fetchall()]
     if "is_admin" not in cols_u: cur.execute("ALTER TABLE users ADD COLUMN is_admin INTEGER NOT NULL DEFAULT 0")
     if "project" not in cols_u: cur.execute("ALTER TABLE users ADD COLUMN project TEXT NOT NULL DEFAULT 'main'")
-    if "project_title" not in cols_u: cur.execute("ALTER TABLE users ADD COLUMN project_title TEXT NOT NULL DEFAULT 'Cleo Finance'")
+    if "project_title" not in cols_u: cur.execute("ALTER TABLE users ADD COLUMN project_title TEXT NOT NULL DEFAULT 'Bady Finance'")
     if "last_active" not in cols_u: cur.execute("ALTER TABLE users ADD COLUMN last_active TEXT")
     if "default_kassa" not in cols_u: cur.execute("ALTER TABLE users ADD COLUMN default_kassa TEXT")
     if "totp_secret" not in cols_u: cur.execute("ALTER TABLE users ADD COLUMN totp_secret TEXT")
@@ -556,9 +556,9 @@ async def check_reminders_loop():
                             try:
                                 await asyncio.to_thread(webpush,
                                     subscription_info=json.loads(s["sub_json"]),
-                                    data=json.dumps({"title": "Cleo: Напоминание", "body": note["text"]}),
+                                    data=json.dumps({"title": "Bady: Напоминание", "body": note["text"]}),
                                     vapid_private_key=VAPID_PRIVATE,
-                                    vapid_claims={"sub": "mailto:cleo.parfum@mail.ru"}
+                                    vapid_claims={"sub": "mailto:admin@example.com"}
                                 )
                             except WebPushException as ex:
                                 if ex.response and ex.response.status_code in (404, 410):
@@ -620,7 +620,7 @@ async def setup_2fa(request: Request):
         return {"enabled": True, "message": "2FA уже включена"}
     secret = pyotp.random_base32()
     totp = pyotp.TOTP(secret)
-    uri = totp.provisioning_uri(name=me["username"], issuer_name="Cleo Finance")
+    uri = totp.provisioning_uri(name=me["username"], issuer_name="Bady Finance")
     img = qrcode.make(uri)
     buf = QRBytesIO()
     img.save(buf, format="PNG")
@@ -667,7 +667,7 @@ async def me(request: Request):
         "username": user["username"], 
         "display_name": user["display_name"], 
         "is_admin": int(user.get("is_admin", 0)), 
-        "project_title": user.get("project_title", "Cleo Finance"),
+        "project_title": user.get("project_title", "Bady Finance"),
         "default_kassa": user.get("default_kassa"),
         "has_2fa": has_2fa,
         "can_adjust_balance": int(user.get("can_adjust_balance", 0)),
@@ -1440,7 +1440,7 @@ class CreateUserIn(BaseModel):
     is_admin: int = 0
 
 PROJECTS = {
-    "main": "Cleo Finance"
+    "main": "Bady Finance"
 }
 
 @app.get("/admin")
@@ -1488,7 +1488,7 @@ async def admin_create_user(request: Request, payload: CreateUserIn):
         raise HTTPException(400, "Заполните все обязательные поля")
     if len(payload.password) < 4:
         raise HTTPException(400, "Пароль минимум 4 символа")
-    project_title = payload.project_title.strip() or "Cleo Finance"
+    project_title = payload.project_title.strip() or "Bady Finance"
     conn = db_conn(); cur = conn.cursor()
     cur.execute("SELECT id FROM users WHERE LOWER(username) = ?", (username.lower(),))
     if cur.fetchone():
@@ -1803,7 +1803,7 @@ def seed_default_admin():
     if cur.fetchone()[0] > 0:
         conn.close(); return
     cur.execute(
-        "INSERT INTO users (username, pass_salt, pass_hash, display_name, is_admin, project, project_title) VALUES (?, ?, ?, ?, 1, 'main', 'Cleo Finance')",
+        "INSERT INTO users (username, pass_salt, pass_hash, display_name, is_admin, project, project_title) VALUES (?, ?, ?, ?, 1, 'main', 'Bady Finance')",
         ("admin", "bcrypt", hash_password_bcrypt("admin"), "Администратор"),
     )
     conn.commit(); conn.close()

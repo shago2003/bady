@@ -1,4 +1,4 @@
-# Cleo Finance — учёт по кассам
+# Bady Finance — учёт по кассам
 
 Веб-приложение на FastAPI + SQLite для учёта расходов / доходов / переводов
 по нескольким кассам, с админ-панелью и push-уведомлениями.
@@ -13,8 +13,8 @@
 Нужен Python 3.10+.
 
 ```bash
-git clone <url-репозитория> cleo
-cd cleo
+git clone <url-репозитория> bady
+cd bady
 python -m venv .venv
 # Windows:
 .venv\Scripts\activate
