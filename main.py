@@ -1811,6 +1811,17 @@ def seed_default_admin():
 
 seed_default_admin()
 
+def seed_default_categories():
+    conn = db_conn(); cur = conn.cursor()
+    cur.execute("SELECT COUNT(*) FROM categories")
+    if cur.fetchone()[0] > 0:
+        conn.close(); return
+    cur.execute("INSERT OR IGNORE INTO categories (project, name, cat_type, keywords) VALUES ('main', 'Прочее', 'expense', '')")
+    cur.execute("INSERT OR IGNORE INTO categories (project, name, cat_type, keywords) VALUES ('main', 'Прочее', 'income', '')")
+    conn.commit(); conn.close()
+
+seed_default_categories()
+
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run("main:app", host="0.0.0.0", port=8000, reload=True)
