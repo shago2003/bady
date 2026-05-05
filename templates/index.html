@@ -1277,162 +1277,65 @@
       }
   });
 
-  // === ГОЛОСОВОЙ ВВОД (WebSocket + Vosk) ===
-  let _ws = null;
-  let _mediaRecorder = null;
+  // === ГОЛОСОВОЙ ВВОД (Web Speech API в браузере) ===
+  let _recognition = null;
   let _isRecording = false;
-  let _partialText = "";
-  let _audioChunks = [];
-
-  async function toggleMic() {
-    if (_isRecording) {
-      stopRecording();
-    } else {
-      await startRecording();
-    }
-  }
-
-  async function startRecording() {
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        audio: { sampleRate: 16000, channelCount: 1, echoCancellation: true }
-      });
-
-      const mimeType = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
-        ? "audio/webm;codecs=opus"
-        : MediaRecorder.isTypeSupported("audio/webm")
-        ? "audio/webm"
-        : MediaRecorder.isTypeSupported("audio/mp4")
-        ? "audio/mp4"
-        : "audio/ogg";
-
-      _audioChunks = [];
-      _mediaRecorder = new MediaRecorder(stream, { mimeType });
-
-      _mediaRecorder.ondataavailable = (e) => {
-        if (e.data.size > 0) _audioChunks.push(e.data);
-      };
-
-      _mediaRecorder.onstop = async () => {
-        stream.getTracks().forEach(t => t.stop());
-        setHint("Обработка...", "ok");
-
-        // Открываем WS, конвертируем и отправляем всё
-        try {
-          const proto = location.protocol === "https:" ? "wss" : "ws";
-          // Получаем одноразовый токен для авторизации WebSocket
-          let tokenParam = "";
-          try {
-            const tokenResp = await fetch("/api/voice-token");
-            if (tokenResp.ok) {
-              const tokenData = await tokenResp.json();
-              tokenParam = "?token=" + tokenData.token;
-            }
-          } catch(e) {}
-          _ws = new WebSocket(`${proto}://${location.host}/ws/voice${tokenParam}`);
-          _ws.binaryType = "arraybuffer";
-
-          _ws.onopen = async () => {
-            try {
-              const blob = new Blob(_audioChunks, { type: mimeType });
-              const ab = await blob.arrayBuffer();
-              const audioCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });
-              const decoded = await audioCtx.decodeAudioData(ab);
-              await audioCtx.close();
-
-              // Нарезаем на куски по 4096 сэмплов и шлём
-              const pcm = decoded.getChannelData(0);
-              const chunkSize = 4096;
-              for (let i = 0; i < pcm.length; i += chunkSize) {
-                const slice = pcm.slice(i, i + chunkSize);
-                const buf = new Int16Array(slice.length);
-                for (let j = 0; j < slice.length; j++) {
-                  buf[j] = Math.max(-32768, Math.min(32767, slice[j] * 32767));
-                }
-                if (_ws.readyState === WebSocket.OPEN) {
-                  _ws.send(buf.buffer);
-                }
-              }
-              // Закрываем — сервер пришлёт final
-              // Отправляем текстовый сигнал "конец записи"
-              if (_ws.readyState === WebSocket.OPEN) {
-                _ws.send("EOF");
-              }
-            } catch(err) {
-              setHint("Ошибка обработки аудио: " + err.message, "err");
-              _resetMic();
-            }
-          };
-
-          _ws.onmessage = (e) => {
-            const msg = JSON.parse(e.data);
-            if (msg.type === "partial" && msg.text) {
-              $("smart-text").value = msg.text;
-              _partialText = msg.text;
-            } else if (msg.type === "final") {
-              // Закрываем WS после получения финального результата
-              if (_ws && _ws.readyState === WebSocket.OPEN) {
-                try { _ws.close(); } catch(e) {}
-              }
-              const finalText = msg.text || _partialText;
-              $("smart-text").value = finalText;
-              if (finalText) {
-                setHint("✓ Распознано: \"" + finalText + "\"", "ok");
-              } else {
-                setHint("Речь не распознана. Говорите чётче.", "err");
-              }
-              _resetMic();
-            } else if (msg.type === "error") {
-              setHint("Ошибка: " + msg.text, "err");
-              _resetMic();
-            }
-          };
-
-          _ws.onerror = () => {
-            setHint("Ошибка подключения к серверу", "err");
-            _resetMic();
-          };
-
-        } catch(err) {
-          setHint("Ошибка: " + err.message, "err");
-          _resetMic();
-        }
-      };
-
-      _mediaRecorder.start(500);
-      _isRecording = true;
-      $("mic-btn").textContent = "⏹";
-      $("mic-btn").classList.add("mic-recording");
-      _partialText = "";
-      $("micHint").innerHTML = '<div class="voice-wave"><span></span><span></span><span></span><span></span><span></span></div> Запись... Нажмите ⏹ чтобы остановить';
-      $("micHint").className = "hint ok";
-      $("micHint").style.display = "block";
-
-    } catch(e) {
-      setHint("Нет доступа к микрофону: " + e.message, "err");
-      _isRecording = false;
-    }
-  }
-
-  function stopRecording() {
-    if (_mediaRecorder && _isRecording) {
-      _isRecording = false;
-      $("mic-btn").textContent = "🎙️";
-      $("mic-btn").classList.remove("mic-recording");
-      _mediaRecorder.stop();
-    }
-  }
 
   function _resetMic() {
     _isRecording = false;
-    if (_mediaRecorder && _mediaRecorder.state !== "inactive") {
-      try { _mediaRecorder.stop(); } catch(e) {}
-    }
     $("mic-btn").textContent = "🎙️";
     $("mic-btn").classList.remove("mic-recording");
-    _mediaRecorder = null;
-    _ws = null;
-    _audioChunks = [];
+  }
+
+  function toggleMic() {
+    if (!_recognition) {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        setHint("Распознавание речи не поддерживается в этом браузере. Используй современный Chrome, Safari или Edge.", "err");
+        return;
+      }
+      _recognition = new SR();
+      _recognition.lang = "ru-RU";
+      _recognition.interimResults = true;
+      _recognition.continuous = false;
+
+      _recognition.onstart = () => {
+        _isRecording = true;
+        $("mic-btn").textContent = "⏹";
+        $("mic-btn").classList.add("mic-recording");
+        $("micHint").innerHTML = '<div class="voice-wave"><span></span><span></span><span></span><span></span><span></span></div> Запись... Нажмите ⏹ чтобы остановить';
+        $("micHint").className = "hint ok";
+        $("micHint").style.display = "block";
+      };
+
+      _recognition.onresult = (e) => {
+        let txt = "";
+        for (let i = 0; i < e.results.length; i++) txt += e.results[i][0].transcript;
+        $("smart-text").value = txt.trim();
+        if (e.results[e.results.length - 1].isFinal && txt.trim()) {
+          setHint("✓ Распознано: \"" + txt.trim() + "\"", "ok");
+        }
+      };
+
+      _recognition.onerror = (e) => {
+        const map = {
+          "not-allowed": "Нет доступа к микрофону. Разрешите доступ в настройках браузера.",
+          "no-speech": "Речь не распознана. Говорите чётче.",
+          "audio-capture": "Микрофон не найден.",
+          "network": "Нет сети для распознавания."
+        };
+        setHint(map[e.error] || ("Ошибка: " + e.error), "err");
+        _resetMic();
+      };
+
+      _recognition.onend = () => { _resetMic(); };
+    }
+
+    if (_isRecording) {
+      _recognition.stop();
+    } else {
+      try { _recognition.start(); } catch(e) { /* уже запущен */ }
+    }
   }
 
   /* === DETAIL CHART === */
