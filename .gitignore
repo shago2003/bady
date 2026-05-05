@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+
+# Локальная база и ключи
+finance.db
+finance.db-wal
+finance.db-shm
+private_key.pem
+vapid_pub.txt
+.env
+
+# Старые JSON-кассы и пользователи (были до миграции в БД)
+kassas*.json
+users.json
+
+# Отчёты и временные файлы
+report_*.xlsx
+*.log
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

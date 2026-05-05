@@ -1,0 +1,1380 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <title>Админка — Cleo Finance</title>
+  <style>
+    :root {
+      --bg: #f0f2f5;
+      --sidebar-bg: #111827;
+      --sidebar-w: 260px;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --line: #e5e7eb;
+      --primary: #4f46e5;
+      --primary-light: #eef2ff;
+      --danger: #dc2626;
+      --danger-light: #fef2f2;
+      --ok: #16a34a;
+      --ok-light: #f0fdf4;
+      --blue: #2563eb;
+      --blue-light: #eff6ff;
+      --shadow: 0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.06);
+      --shadow-lg: 0 4px 20px rgba(0,0,0,.08);
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: var(--bg); color: var(--text);
+      min-height: 100vh; display: flex;
+    }
+
+    /* ─── Sidebar ─── */
+    .sidebar {
+      width: var(--sidebar-w); background: var(--sidebar-bg);
+      display: flex; flex-direction: column;
+      position: fixed; top: 0; left: 0; bottom: 0;
+      z-index: 100; transition: transform .3s;
+    }
+    .sidebar-brand {
+      padding: 24px 20px 20px;
+      border-bottom: 1px solid rgba(255,255,255,.08);
+    }
+    .sidebar-brand h1 {
+      font-size: 18px; font-weight: 700; color: #fff;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .sidebar-brand h1 .icon { font-size: 22px; }
+    .sidebar-brand p {
+      font-size: 12px; color: rgba(255,255,255,.4);
+      margin-top: 4px;
+    }
+    .sidebar-nav { flex: 1; padding: 12px 10px; overflow-y: auto; }
+    .nav-section {
+      font-size: 10px; font-weight: 700; color: rgba(255,255,255,.3);
+      text-transform: uppercase; letter-spacing: 1px;
+      padding: 16px 12px 6px;
+    }
+    .nav-item {
+      display: flex; align-items: center; gap: 12px;
+      padding: 10px 14px; border-radius: 10px; cursor: pointer;
+      color: rgba(255,255,255,.6); font-size: 14px; font-weight: 500;
+      transition: .15s; margin-bottom: 2px; border: none; background: none;
+      width: 100%; text-align: left;
+    }
+    .nav-item:hover { background: rgba(255,255,255,.06); color: rgba(255,255,255,.85); }
+    .nav-item.active {
+      background: var(--primary); color: #fff;
+      box-shadow: 0 2px 8px rgba(79,70,229,.4);
+    }
+    .nav-item .ni-icon { font-size: 18px; width: 24px; text-align: center; flex-shrink: 0; }
+    .nav-item .ni-badge {
+      margin-left: auto; background: rgba(255,255,255,.15);
+      padding: 2px 8px; border-radius: 20px; font-size: 11px;
+    }
+    .sidebar-footer {
+      padding: 16px 20px; border-top: 1px solid rgba(255,255,255,.08);
+    }
+    .sidebar-user {
+      display: flex; align-items: center; gap: 10px;
+    }
+    .sidebar-user .avatar {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: var(--primary); display: flex; align-items: center; justify-content: center;
+      color: #fff; font-weight: 700; font-size: 15px;
+    }
+    .sidebar-user .uname { color: #fff; font-size: 14px; font-weight: 600; }
+    .sidebar-user .urole { color: rgba(255,255,255,.4); font-size: 11px; }
+
+    /* ─── Main Content ─── */
+    .main {
+      flex: 1; margin-left: var(--sidebar-w);
+      min-height: 100vh; display: flex; flex-direction: column;
+    }
+    .topbar {
+      background: #fff; border-bottom: 1px solid var(--line);
+      padding: 0 32px; height: 64px;
+      display: flex; align-items: center; justify-content: space-between;
+      position: sticky; top: 0; z-index: 50;
+    }
+    .topbar-left {
+      display: flex; align-items: center; gap: 16px;
+    }
+    .topbar-left h2 { font-size: 18px; font-weight: 700; }
+    .topbar-left .breadcrumb { font-size: 13px; color: var(--muted); }
+    .burger {
+      display: none; background: none; border: none; cursor: pointer;
+      font-size: 24px; padding: 4px;
+    }
+    .topbar-right { display: flex; align-items: center; gap: 12px; }
+    .btn-back {
+      padding: 8px 16px; border-radius: 8px; border: 1px solid var(--line);
+      background: #fff; cursor: pointer; font-size: 13px; font-weight: 500;
+      display: flex; align-items: center; gap: 6px; transition: .15s; color: var(--text);
+    }
+    .btn-back:hover { background: var(--bg); }
+
+    .content { padding: 28px 32px 60px; flex: 1; }
+    .page { display: none; }
+    .page.active { display: block; }
+
+    /* ─── Cards ─── */
+    .card {
+      background: var(--card); border: 1px solid var(--line);
+      border-radius: var(--radius); box-shadow: var(--shadow);
+      margin-bottom: 24px; overflow: hidden;
+    }
+    .card-header {
+      padding: 20px 24px; border-bottom: 1px solid var(--line);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .card-header h3 { font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .card-header .subtitle { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .card-body { padding: 24px; }
+
+    /* ─── Stats ─── */
+    .stats-row {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px; margin-bottom: 24px;
+    }
+    .stat-card {
+      background: var(--card); border: 1px solid var(--line);
+      border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow);
+    }
+    .stat-card .stat-icon {
+      width: 40px; height: 40px; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px; margin-bottom: 12px;
+    }
+    .stat-card .stat-value { font-size: 28px; font-weight: 800; line-height: 1; }
+    .stat-card .stat-label { font-size: 12px; color: var(--muted); margin-top: 4px; font-weight: 500; }
+
+    /* ─── Forms ─── */
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+    .form-group { display: flex; flex-direction: column; gap: 6px; }
+    .form-group label {
+      font-size: 12px; font-weight: 600; color: var(--muted);
+      text-transform: uppercase; letter-spacing: .5px;
+    }
+    input, select {
+      padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px;
+      font-size: 14px; outline: none; background: #fff; width: 100%;
+      transition: border-color .2s, box-shadow .2s;
+    }
+    input:focus, select:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(79,70,229,.12);
+    }
+
+    /* ─── Buttons ─── */
+    .btn {
+      padding: 10px 20px; border-radius: 10px; border: none; cursor: pointer;
+      font-size: 14px; font-weight: 600; display: inline-flex; align-items: center;
+      gap: 6px; transition: .15s;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: #4338ca; box-shadow: 0 2px 8px rgba(79,70,229,.3); }
+    .btn-danger { background: transparent; color: var(--danger); border: 1px solid #fca5a5; }
+    .btn-danger:hover { background: var(--danger-light); }
+    .btn-success { background: var(--ok); color: #fff; }
+    .btn-success:hover { background: #15803d; }
+    .btn-ghost {
+      background: transparent; color: var(--text); border: 1px solid var(--line);
+    }
+    .btn-ghost:hover { background: var(--bg); }
+    .btn-sm { padding: 6px 12px; font-size: 12px; border-radius: 8px; }
+    .btn-full { width: 100%; justify-content: center; }
+
+    /* ─── Tables ─── */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th {
+      padding: 10px 14px; text-align: left; color: var(--muted);
+      font-size: 11px; text-transform: uppercase; letter-spacing: .5px;
+      font-weight: 600; background: #f9fafb; border-bottom: 1px solid var(--line);
+    }
+    td { padding: 12px 14px; border-bottom: 1px solid var(--line); }
+    tr:last-child td { border-bottom: none; }
+    tr:hover { background: #f9fafb; }
+
+    /* ─── Badges ─── */
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600;
+    }
+    .badge-admin { background: #fef3c7; color: #92400e; }
+    .badge-online { background: var(--ok-light); color: var(--ok); }
+    .badge-offline { background: #f3f4f6; color: #9ca3af; }
+    .badge-income { background: var(--ok-light); color: var(--ok); }
+    .badge-expense { background: var(--danger-light); color: var(--danger); }
+    .badge-transfer { background: var(--blue-light); color: var(--blue); }
+
+    .dot {
+      display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+      background: #d1d5db;
+    }
+    .dot.online { background: var(--ok); box-shadow: 0 0 0 3px rgba(22,163,74,.2); }
+
+    /* ─── Category rows ─── */
+    .cat-row {
+      display: flex; gap: 12px; align-items: center;
+      padding: 12px 0; border-bottom: 1px solid var(--line);
+    }
+    .cat-row:last-child { border-bottom: none; }
+    .cat-name { font-weight: 600; min-width: 180px; flex: 2; }
+    .cat-kw { color: var(--muted); font-size: 12px; flex: 3; min-width: 150px; word-break: break-word; }
+    .cat-actions { display: flex; gap: 6px; flex-shrink: 0; }
+    .cat-edit-row {
+      display: flex; gap: 8px; align-items: center; padding: 12px 16px;
+      border-bottom: 1px solid var(--line); background: #f9fafb;
+      margin: 0 -24px; padding-left: 24px; padding-right: 24px;
+    }
+
+    /* ─── Tabs ─── */
+    .tabs { display: flex; gap: 4px; margin-bottom: 20px; background: #f3f4f6; border-radius: 10px; padding: 4px; }
+    .tab-btn {
+      flex: 1; padding: 10px 16px; border: none; border-radius: 8px;
+      background: transparent; cursor: pointer; font-size: 13px; font-weight: 600;
+      color: var(--muted); transition: .15s; text-align: center;
+    }
+    .tab-btn.active { background: #fff; color: var(--text); box-shadow: var(--shadow); }
+    .tab-btn:hover:not(.active) { color: var(--text); }
+
+    /* ─── Info box ─── */
+    .info-box {
+      background: var(--primary-light); border: 1px solid #c7d2fe;
+      border-radius: 10px; padding: 12px 16px; font-size: 13px;
+      color: #4338ca; margin-bottom: 20px;
+    }
+
+    /* ─── Toast ─── */
+    .toast {
+      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px);
+      background: var(--sidebar-bg); color: #fff; padding: 12px 24px;
+      border-radius: 12px; font-size: 14px; font-weight: 500;
+      opacity: 0; transition: .3s; pointer-events: none; z-index: 999;
+      box-shadow: var(--shadow-lg);
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* ─── Empty state ─── */
+    .empty { text-align: center; color: var(--muted); padding: 40px 20px; }
+    .empty .empty-icon { font-size: 40px; margin-bottom: 8px; opacity: .5; }
+    .empty p { font-size: 14px; }
+
+    /* ─── Mobile overlay ─── */
+    .overlay {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,.4);
+      z-index: 99;
+    }
+
+    /* ─── Responsive ─── */
+    @media (max-width: 768px) {
+      .sidebar { transform: translateX(-100%); }
+      .sidebar.open { transform: translateX(0); }
+      .overlay.open { display: block; }
+      .main { margin-left: 0; }
+      .burger { display: block; }
+      .content { padding: 20px 16px 60px; }
+      .topbar { padding: 0 16px; }
+      .stats-row { grid-template-columns: repeat(2, 1fr); }
+      .card-body { padding: 16px; }
+      .card-header { padding: 16px; }
+    }
+    @media (max-width: 480px) {
+      .stats-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<nav class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    <h1><span class="icon">&#9881;</span> Cleo Finance</h1>
+    <p>Панель администратора</p>
+  </div>
+  <div class="sidebar-nav">
+    <div class="nav-section">Основное</div>
+    <button class="nav-item active" onclick="openPage('dashboard', this)">
+      <span class="ni-icon">&#9632;</span> Обзор
+    </button>
+    <button class="nav-item" onclick="openPage('users', this)">
+      <span class="ni-icon">&#128101;</span> Пользователи
+      <span class="ni-badge" id="nav-users-count">0</span>
+    </button>
+
+    <div class="nav-section">Финансы</div>
+    <button class="nav-item" onclick="openPage('transactions', this)">
+      <span class="ni-icon">&#128203;</span> Операции
+    </button>
+    <button class="nav-item" onclick="openPage('history', this)">
+      <span class="ni-icon">&#128197;</span> История
+    </button>
+    <button class="nav-item" onclick="openPage('deleted-tx', this)">
+      <span class="ni-icon">&#128465;</span> Удалённые
+    </button>
+
+    <div class="nav-section">Настройки</div>
+    <button class="nav-item" onclick="openPage('categories', this)">
+      <span class="ni-icon">&#127991;</span> Категории
+    </button>
+    <button class="nav-item" onclick="openPage('kassas', this)">
+      <span class="ni-icon">&#128176;</span> Кассы
+    </button>
+    <button class="nav-item" onclick="openPage('audit', this)">
+      <span class="ni-icon">&#128220;</span> Аудит
+    </button>
+  </div>
+  <div class="sidebar-footer">
+    <div class="sidebar-user">
+      <div class="avatar" id="sidebar-avatar">A</div>
+      <div>
+        <div class="uname" id="sidebar-name">Админ</div>
+        <div class="urole">Администратор</div>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<!-- Overlay (mobile) -->
+<div class="overlay" id="overlay" onclick="closeSidebar()"></div>
+
+<!-- Main -->
+<div class="main">
+  <div class="topbar">
+    <div class="topbar-left">
+      <button class="burger" onclick="toggleSidebar()">&#9776;</button>
+      <h2 id="page-title">Обзор</h2>
+    </div>
+    <div class="topbar-right">
+      <button class="btn-back" onclick="window.location.href='/'">
+        &#8592; В приложение
+      </button>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- ═══ PAGE: Dashboard ═══ -->
+    <div class="page active" id="page-dashboard">
+      <div class="stats-row" id="stats-row">
+        <div class="stat-card">
+          <div class="stat-icon" style="background:var(--primary-light); color:var(--primary);">&#128101;</div>
+          <div class="stat-value" id="stat-users">—</div>
+          <div class="stat-label">Пользователей</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="background:var(--ok-light); color:var(--ok);">&#128200;</div>
+          <div class="stat-value" id="stat-tx">—</div>
+          <div class="stat-label">Операций</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="background:var(--blue-light); color:var(--blue);">&#128176;</div>
+          <div class="stat-value" id="stat-kassas">—</div>
+          <div class="stat-label">Касс</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="background:#fef3c7; color:#d97706;">&#127991;</div>
+          <div class="stat-value" id="stat-cats">—</div>
+          <div class="stat-label">Категорий</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h3>Последние операции</h3>
+            <div class="subtitle">Последние 10 записей</div>
+          </div>
+          <button class="btn btn-ghost btn-sm" onclick="openPage('transactions', document.querySelector('[onclick*=transactions]'))">Все операции &#8594;</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Дата</th><th>Тип</th><th>Сумма</th><th>Категория</th><th>Кто</th><th>Касса</th></tr>
+            </thead>
+            <tbody id="dash-txs-table">
+              <tr><td colspan="6"><div class="empty"><p>Загрузка...</p></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h3>Активные пользователи</h3>
+            <div class="subtitle">Сейчас в сети</div>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Статус</th><th>Имя</th><th>Логин</th><th>Последний вход</th></tr>
+            </thead>
+            <tbody id="dash-users-table">
+              <tr><td colspan="4"><div class="empty"><p>Загрузка...</p></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ PAGE: Users ═══ -->
+    <div class="page" id="page-users">
+      <!-- Create user -->
+      <div class="card">
+        <div class="card-header">
+          <h3>Создать нового пользователя</h3>
+        </div>
+        <div class="card-body">
+          <input type="hidden" id="nu-project" value="main">
+          <div class="form-grid" style="margin-bottom:20px;">
+            <div class="form-group">
+              <label>Логин</label>
+              <input id="nu-login" placeholder="Например: ali_baku" autocomplete="off">
+            </div>
+            <div class="form-group">
+              <label>Пароль</label>
+              <input id="nu-pass" type="password" placeholder="Минимум 4 символа" autocomplete="new-password">
+            </div>
+            <div class="form-group">
+              <label>Имя на экране</label>
+              <input id="nu-name" placeholder="Например: Али">
+            </div>
+            <div class="form-group">
+              <label>Права</label>
+              <select id="nu-admin">
+                <option value="0">Обычный пользователь</option>
+                <option value="1">Администратор</option>
+              </select>
+            </div>
+          </div>
+          <button class="btn btn-primary btn-full" onclick="createUser()">Создать пользователя</button>
+        </div>
+      </div>
+
+      <!-- Users list -->
+      <div class="card">
+        <div class="card-header">
+          <h3>Все пользователи</h3>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Статус</th><th>Логин</th><th>Имя</th><th>Последний вход</th><th>Действия</th></tr>
+            </thead>
+            <tbody id="users-table">
+              <tr><td colspan="5"><div class="empty"><p>Загрузка...</p></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ PAGE: Recent Transactions ═══ -->
+    <div class="page" id="page-transactions">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h3>Последние 100 операций</h3>
+            <div class="subtitle">Все типы: доход, расход, переводы</div>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Дата</th><th>Тип</th><th>Сумма</th><th>Категория / Комментарий</th><th>Кто</th><th>Касса</th></tr>
+            </thead>
+            <tbody id="txs-table">
+              <tr><td colspan="6"><div class="empty"><p>Загрузка...</p></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ PAGE: Transaction History ═══ -->
+    <div class="page" id="page-history">
+      <div class="card">
+        <div class="card-header">
+          <h3>История транзакций</h3>
+          <div style="display:flex; gap:10px; align-items:center;">
+            <select id="tx-month-filter" onchange="filterByMonth()" style="width:200px;">
+              <option value="">Все месяцы</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Дата</th><th>Опл</th><th>Тип</th><th>Сумма</th><th>Валюта</th><th>Категория</th><th>Комментарий</th><th>Касса</th><th>Кто</th></tr>
+            </thead>
+            <tbody id="tx-history-table">
+              <tr><td colspan="9"><div class="empty"><p>Загрузка...</p></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div id="tx-count" style="padding:12px 24px; font-size:12px; color:var(--muted); border-top:1px solid var(--line);"></div>
+      </div>
+    </div>
+
+    <!-- ═══ PAGE: Deleted Transactions ═══ -->
+    <div class="page" id="page-deleted-tx">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h3>Удалённые транзакции</h3>
+            <div class="subtitle">Можно восстановить обратно</div>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>ID</th><th>Дата</th><th>Тип</th><th>Сумма</th><th>Категория</th><th>Комментарий</th><th>Касса</th><th>Удалено</th><th></th></tr>
+            </thead>
+            <tbody id="deleted-tx-table">
+              <tr><td colspan="9"><div class="empty"><p>Загрузка...</p></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ PAGE: Categories ═══ -->
+    <div class="page" id="page-categories">
+      <!-- Keyword conflict checker -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h3>Проверка ключевых слов</h3>
+            <div class="subtitle">Проверьте слова на конфликт перед добавлением</div>
+          </div>
+        </div>
+        <div class="card-body">
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <input id="kw-check-input" placeholder="Введите слова через запятую, например: еда, продукты" style="flex:1; min-width:220px;" onkeydown="if(event.key==='Enter')checkKeywords()">
+            <button class="btn btn-primary btn-sm" onclick="checkKeywords()" style="white-space:nowrap;">Проверить</button>
+            <button class="btn btn-ghost btn-sm" onclick="checkAllKeywords()" style="white-space:nowrap;">Проверить все существующие</button>
+          </div>
+          <div id="kw-check-results" style="margin-top:14px;"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3>Управление категориями</h3>
+        </div>
+        <div class="card-body">
+          <div class="info-box">
+            Тип (расход/доход). Ключевые слова через запятую — по ним автоматически определяется категория при текстовом вводе.
+          </div>
+
+          <div class="tabs">
+            <button class="tab-btn active" id="cat-tab-expense" onclick="selectCatType('expense')">Расход</button>
+            <button class="tab-btn" id="cat-tab-income" onclick="selectCatType('income')">Доход</button>
+          </div>
+
+          <div style="display:flex; gap:10px; margin-bottom:20px; flex-wrap:wrap;">
+            <input id="cat-new-name" placeholder="Название категории" style="flex:2; min-width:140px;">
+            <input id="cat-new-kw" placeholder="Ключевые слова через запятую" style="flex:3; min-width:180px;">
+            <button class="btn btn-primary btn-sm" onclick="addCategory()" style="white-space:nowrap;">+ Добавить</button>
+          </div>
+
+          <div style="height:1px; background:var(--line); margin-bottom:16px;"></div>
+
+          <div id="cat-list">
+            <div class="empty"><p>Загрузка...</p></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ PAGE: Kassas ═══ -->
+    <div class="page" id="page-kassas">
+      <div class="card">
+        <div class="card-header">
+          <h3>Управление кассами</h3>
+        </div>
+        <div class="card-body">
+          <div class="info-box">
+            Выберите кассу, затем введите новое название. Все транзакции и настройки пользователей обновятся автоматически.
+          </div>
+          <div class="form-grid" style="margin-bottom:20px;">
+            <div class="form-group">
+              <label>Касса</label>
+              <select id="kassa-rename-select"></select>
+            </div>
+            <div class="form-group">
+              <label>Новое название</label>
+              <input id="kassa-rename-new" placeholder="Введите новое название">
+            </div>
+          </div>
+          <button class="btn btn-primary btn-full" onclick="renameKassa()">Переименовать кассу</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3>Удалённые кассы</h3>
+        </div>
+        <div class="card-body">
+          <div id="deleted-kassas-list">
+            <div class="empty"><p>Загрузка...</p></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ PAGE: Audit Log ═══ -->
+    <div class="page" id="page-audit">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h3>Журнал аудита</h3>
+            <div class="subtitle">Все действия админ��страторов</div>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Дата</th><th>Пользователь</th><th>Действие</th><th>Детали</th></tr>
+            </thead>
+            <tbody id="audit-table">
+              <tr><td colspan="4"><div class="empty"><p>Загрузка...</p></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div style="padding:16px 24px; border-top:1px solid var(--line);">
+          <button class="btn btn-ghost btn-full" id="audit-more-btn" onclick="loadMoreAudit()" style="display:none;">Показать ещё</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const PROJECTS = {
+    main: { label: "Cleo Finance", badgeClass: "badge-az", title: "Cleo Finance" }
+  };
+
+  const PAGE_TITLES = {
+    dashboard: "Обзор",
+    users: "Пользователи",
+    transactions: "Операции",
+    history: "История транзакций",
+    "deleted-tx": "Удалённые транзакции",
+    categories: "Категории",
+    kassas: "Кассы",
+    audit: "Журнал аудита"
+  };
+
+  let currentAdminId = null;
+  let currentIsDeveloper = false;
+
+  function $(id) { return document.getElementById(id); }
+
+  function toast(msg, ok = true) {
+    const el = $("toast");
+    el.textContent = msg;
+    el.style.background = ok ? "var(--sidebar-bg)" : "var(--danger)";
+    el.classList.add("show");
+    setTimeout(() => el.classList.remove("show"), 2800);
+  }
+
+  function esc(s) {
+    const d = document.createElement("div");
+    d.textContent = s;
+    return d.innerHTML;
+  }
+
+  async function api(url, opts = {}) {
+    const r = await fetch(url, {
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json", ...(opts.headers || {}) },
+      ...opts
+    });
+    if (!r.ok) {
+      const d = await r.json().catch(() => null);
+      throw new Error((d && d.detail) ? d.detail : "HTTP " + r.status);
+    }
+    return await r.json();
+  }
+
+  /* ─── Navigation ─── */
+  function openPage(id, navBtn) {
+    document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+    document.querySelectorAll(".nav-item").forEach(n => n.classList.remove("active"));
+    const page = $("page-" + id);
+    if (page) page.classList.add("active");
+    if (navBtn) navBtn.classList.add("active");
+    $("page-title").textContent = PAGE_TITLES[id] || id;
+    closeSidebar();
+  }
+
+  function toggleSidebar() {
+    $("sidebar").classList.toggle("open");
+    $("overlay").classList.toggle("open");
+  }
+  function closeSidebar() {
+    $("sidebar").classList.remove("open");
+    $("overlay").classList.remove("open");
+  }
+
+  /* ─── Data Loading ─── */
+  async function loadData() {
+    try {
+      const me = await api("/api/me");
+      $("sidebar-name").textContent = me.display_name;
+      $("sidebar-avatar").textContent = (me.display_name || "A")[0].toUpperCase();
+      currentAdminId = me.id;
+      currentIsDeveloper = !!me.is_developer;
+
+      const uRes = await api("/api/admin/users");
+      const users = uRes.users;
+      $("nav-users-count").textContent = users.length;
+      $("stat-users").textContent = users.length;
+
+      // Users table
+      $("users-table").innerHTML = users.map(u => `
+        <tr>
+          <td><span class="dot ${u.is_online ? 'online' : ''}"></span> ${u.is_online ? '<b>В сети</b>' : 'Офлайн'}</td>
+          <td>
+            <b>${esc(u.username)}</b>
+            ${u.is_developer ? ' <span class="badge" style="background:#fdf4ff;color:#9333ea;">Разработчик</span>' : ''}
+            ${u.is_admin ? ' <span class="badge badge-admin">Админ</span>' : ''}
+            ${u.can_adjust_balance ? ' <span class="badge" style="background:#f0fdf4;color:#16a34a;">Корректировка</span>' : ''}
+          </td>
+          <td>${esc(u.display_name)}</td>
+          <td style="color:var(--muted); font-size:12px;">${u.last_active}</td>
+          <td>
+            ${u.id !== currentAdminId ? `
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button class="btn btn-danger btn-sm" onclick="deleteUser(${u.id}, '${esc(u.username)}')">Удалить</button>
+                ${currentIsDeveloper ? `
+                <button class="btn btn-ghost btn-sm" onclick="toggleAdmin(${u.id}, ${u.is_admin ? 0 : 1})">
+                  ${u.is_admin ? 'Забрать права' : 'Дать админку'}
+                </button>
+                <button class="btn btn-ghost btn-sm" onclick="toggleAdjustBalance(${u.id}, ${u.can_adjust_balance ? 0 : 1})">
+                  ${u.can_adjust_balance ? 'Забрать корректировку' : 'Дать корректировку'}
+                </button>
+                ` : ''}
+                <button class="btn btn-ghost btn-sm" onclick="resetPassword(${u.id}, '${esc(u.username)}')">Сбросить пароль</button>
+              </div>
+            ` : '<span style="color:var(--muted); font-size:12px;">Это вы</span>'}
+          </td>
+        </tr>
+      `).join("") || '<tr><td colspan="5"><div class="empty"><p>Нет пользователей</p></div></td></tr>';
+
+      // Dashboard users (online first)
+      const sorted = [...users].sort((a, b) => b.is_online - a.is_online);
+      $("dash-users-table").innerHTML = sorted.map(u => `
+        <tr>
+          <td><span class="badge ${u.is_online ? 'badge-online' : 'badge-offline'}">${u.is_online ? 'В сети' : 'Офлайн'}</span></td>
+          <td><b>${esc(u.display_name)}</b></td>
+          <td>${esc(u.username)}${u.is_admin ? ' <span class="badge badge-admin">Админ</span>' : ''}</td>
+          <td style="color:var(--muted); font-size:12px;">${u.last_active}</td>
+        </tr>
+      `).join("") || '<tr><td colspan="4"><div class="empty"><p>Нет пользователей</p></div></td></tr>';
+
+      // Recent transactions
+      const tRes = await api("/api/admin/transactions");
+      const txs = tRes.transactions;
+      $("stat-tx").textContent = txs.length;
+
+      $("txs-table").innerHTML = txs.map(t => `
+        <tr>
+          <td style="font-size:12px; color:var(--muted); white-space:nowrap;">${t.date}</td>
+          <td><span class="badge ${TYPE_BADGE_MAP[t.type] || ''}">${t.type}</span></td>
+          <td style="white-space:nowrap;"><b>${t.amount}</b> <span style="color:var(--muted); font-size:12px;">${t.currency || ''}</span></td>
+          <td>
+            <div style="font-weight:600; font-size:12px;">${t.category || ''}</div>
+            <div style="font-size:11px; color:var(--muted);">${t.comment || ''}</div>
+          </td>
+          <td>${t.who || '—'}</td>
+          <td style="font-weight:600;">${esc(t.kassa)}${t.to_kassa ? ' → ' + esc(t.to_kassa) : ''}</td>
+        </tr>
+      `).join("") || '<tr><td colspan="6"><div class="empty"><p>Нет операций</p></div></td></tr>';
+
+      // Dashboard — last 10
+      $("dash-txs-table").innerHTML = txs.slice(0, 10).map(t => `
+        <tr>
+          <td style="font-size:12px; color:var(--muted); white-space:nowrap;">${t.date}</td>
+          <td><span class="badge ${TYPE_BADGE_MAP[t.type] || ''}">${t.type}</span></td>
+          <td style="white-space:nowrap;"><b>${t.amount}</b> <span style="color:var(--muted); font-size:12px;">${t.currency || ''}</span></td>
+          <td>${t.category || '—'}</td>
+          <td>${t.who || '—'}</td>
+          <td style="font-weight:600;">${esc(t.kassa)}</td>
+        </tr>
+      `).join("") || '<tr><td colspan="6"><div class="empty"><p>Нет операций</p></div></td></tr>';
+
+      loadDeletedTx();
+
+    } catch (e) {
+      if (e.message.includes("401") || e.message.includes("403")) {
+        alert("Нет доступа. Войдите как администратор.");
+        window.location.href = "/";
+      } else {
+        toast("Ошибка загрузки: " + e.message, false);
+      }
+    }
+  }
+
+  /* ─── Deleted Transactions ─── */
+  async function loadDeletedTx() {
+    try {
+      const rows = await api("/api/transactions/deleted");
+      $("deleted-tx-table").innerHTML = rows.length ? rows.map(t => {
+        return `<tr>
+          <td style="font-size:12px; color:var(--muted);">${t.id}</td>
+          <td style="font-size:12px; color:var(--muted); white-space:nowrap;">${t.date}</td>
+          <td><span class="badge ${TYPE_BADGE_MAP[t.type] || ''}">${t.type}</span></td>
+          <td style="white-space:nowrap;"><b>${t.amount}</b> <span style="color:var(--muted); font-size:12px;">${t.currency || ''}</span></td>
+          <td>${t.category || ''}</td>
+          <td style="font-size:12px; color:var(--muted);">${t.comment || ''}</td>
+          <td style="font-weight:600;">${esc(t.kassa)}${t.to_kassa ? ' → ' + esc(t.to_kassa) : ''}</td>
+          <td style="font-size:11px; color:var(--muted);">${t.deleted_at || ''}</td>
+          <td><button class="btn btn-success btn-sm" onclick="restoreTx(${t.id})">Восстановить</button></td>
+        </tr>`;
+      }).join("") : '<tr><td colspan="9"><div class="empty"><div class="empty-icon">&#128465;</div><p>Нет удалённых транзакций</p></div></td></tr>';
+    } catch (e) {
+      $("deleted-tx-table").innerHTML = '<tr><td colspan="9" style="color:red; padding:16px;">Ошибка: ' + e.message + '</td></tr>';
+    }
+  }
+
+  async function restoreTx(id) {
+    if (!confirm("Восстановить транзакцию #" + id + "?")) return;
+    try {
+      await api("/api/transaction/" + id + "/restore", { method: "PUT" });
+      toast("Транзакция восстановлена!");
+      loadDeletedTx();
+    } catch (e) { toast("Ошибка: " + e.message, false); }
+  }
+
+  /* ─── User CRUD ─── */
+  async function createUser() {
+    const payload = {
+      username: $("nu-login").value.trim(),
+      password: $("nu-pass").value,
+      display_name: $("nu-name").value.trim(),
+      project: "main",
+      project_title: "Cleo Finance",
+      is_admin: parseInt($("nu-admin").value)
+    };
+    if (!payload.username || !payload.password || !payload.display_name) {
+      return toast("Заполните логин, пароль и имя", false);
+    }
+    try {
+      await api("/api/admin/users", { method: "POST", body: JSON.stringify(payload) });
+      toast("Пользователь создан!");
+      $("nu-login").value = ""; $("nu-pass").value = ""; $("nu-name").value = "";
+      loadData();
+    } catch (e) { toast("Ошибка: " + e.message, false); }
+  }
+
+  async function resetPassword(id, username) {
+    const pwd = prompt(`Новый пароль для «${username}» (минимум 4 символа):`);
+    if (!pwd) return;
+    if (pwd.trim().length < 4) { toast("Пароль минимум 4 символа", false); return; }
+    try {
+      await api(`/api/admin/users/${id}/password`, { method: "PUT", body: JSON.stringify({ new_password: pwd.trim() }) });
+      toast("Пароль сброшен!");
+    } catch (e) { toast("Ошибка: " + e.message, false); }
+  }
+
+  async function deleteUser(id, username) {
+    if (!confirm(`Удалить пользователя «${username}»? Это действие нельзя отменить.`)) return;
+    try {
+      await api(`/api/admin/users/${id}`, { method: "DELETE" });
+      toast("Пользователь удалён");
+      loadData();
+    } catch (e) { toast("Ошибка: " + e.message, false); }
+  }
+
+  async function toggleAdmin(id, newStatus) {
+    toast("Права успешно изменены");
+    loadData();
+    api(`/api/admin/users/${id}/admin`, { method: "PUT", body: JSON.stringify({ is_admin: newStatus }) })
+      .catch(function(e) { toast("Ошибка: " + e.message, false); loadData(); });
+  }
+
+  async function toggleAdjustBalance(id, newStatus) {
+    toast(newStatus ? "Право на корректировку выдано" : "Право на корректировку забрано");
+    loadData();
+    api(`/api/admin/users/${id}/adjust-balance`, { method: "PUT", body: JSON.stringify({ can_adjust_balance: newStatus }) })
+      .catch(function(e) { toast("Ошибка: " + e.message, false); loadData(); });
+  }
+
+  /* ─── Audit Log ─── */
+  let _auditOffset = 0;
+  const AUDIT_ACTION_LABELS = {
+    "delete_transaction": "Удалил транзакцию",
+    "delete_user": "Удалил пользователя",
+    "toggle_admin": "Изменил права",
+    "delete_kassa": "Удалил кассу",
+    "rename_kassa": "Переименовал кассу",
+    "delete_category": "Удалил категорию",
+    "toggle_adjust_balance": "Изменил право корректировки",
+    "adjust_balance": "Корректировка остатка"
+  };
+
+  function formatAuditDetails(action, detailsStr) {
+    if (!detailsStr) return "—";
+    try {
+      const d = JSON.parse(detailsStr);
+      if (action === "delete_transaction") return `${d.type || ''} ${d.amount || ''} ${d.currency || ''} — ${d.category || ''} ${d.comment || ''} (касса: ${d.kassa || ''})`;
+      if (action === "delete_user") return `${d.username || ''} (${d.display_name || ''})`;
+      if (action === "toggle_admin") return `${d.username || ''} → ${d.new_is_admin ? 'Админ' : 'Обычный'}`;
+      if (action === "toggle_adjust_balance") return `${d.username || ''} → ${d.can_adjust_balance ? 'Разрешено' : 'Запрещено'}`;
+      if (action === "adjust_balance") return `${d.who || ''} изменил остаток «${d.kassa || ''}» (${d.currency || ''}): ${d.old_balance} → ${d.new_balance} (разница: ${d.diff > 0 ? '+' : ''}${d.diff})${d.comment ? ' — ' + d.comment : ''}`;
+      if (action === "delete_kassa") return d.name || '';
+      if (action === "rename_kassa") return `${d.old_name || ''} → ${d.new_name || ''}`;
+      if (action === "delete_category") return `${d.name || ''} (${d.cat_type || ''})`;
+      return detailsStr.substring(0, 100);
+    } catch (e) { return detailsStr.substring(0, 100); }
+  }
+
+  async function loadAuditLog() {
+    try {
+      const data = await api("/api/admin/audit_log?limit=50&offset=0");
+      _auditOffset = (data.logs || []).length;
+      renderAuditRows(data.logs || [], true);
+      $("audit-more-btn").style.display = _auditOffset < data.total ? "" : "none";
+    } catch (e) {
+      $("audit-table").innerHTML = '<tr><td colspan="4" style="color:red; padding:16px;">Ошибка: ' + e.message + '</td></tr>';
+    }
+  }
+
+  async function loadMoreAudit() {
+    try {
+      const data = await api("/api/admin/audit_log?limit=50&offset=" + _auditOffset);
+      _auditOffset += (data.logs || []).length;
+      renderAuditRows(data.logs || [], false);
+      if (_auditOffset >= data.total) $("audit-more-btn").style.display = "none";
+    } catch (e) { toast("Ошибка: " + e.message, false); }
+  }
+
+  function renderAuditRows(logs, clear) {
+    const tb = $("audit-table");
+    if (clear) tb.innerHTML = "";
+    if (logs.length === 0 && clear) {
+      tb.innerHTML = '<tr><td colspan="4"><div class="empty"><div class="empty-icon">&#128220;</div><p>Нет записей</p></div></td></tr>';
+      return;
+    }
+    logs.forEach(l => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td style="font-size:12px; color:var(--muted); white-space:nowrap;">${l.created_at}</td>
+        <td><b>${esc(l.user_name)}</b></td>
+        <td>${AUDIT_ACTION_LABELS[l.action] || l.action}</td>
+        <td style="font-size:12px; max-width:300px; word-break:break-word;">${esc(formatAuditDetails(l.action, l.details))}</td>
+      `;
+      tb.appendChild(tr);
+    });
+  }
+
+  /* ─── Category Management ─── */
+  let _catProject = "main";
+  let _catType = "expense";
+  let _catData = [];
+
+  function selectCatType(type) {
+    _catType = type;
+    $("cat-tab-expense").classList.toggle("active", type === "expense");
+    $("cat-tab-income").classList.toggle("active", type === "income");
+    renderCatList();
+  }
+
+  async function loadCategories() {
+    try {
+      const data = await api("/api/admin/categories?project=" + _catProject);
+      _catData = data.categories || [];
+      $("stat-cats").textContent = _catData.length;
+      renderCatList();
+    } catch (e) {
+      $("cat-list").innerHTML = '<div style="color:red; padding:16px;">Ошибка: ' + e.message + '</div>';
+    }
+  }
+
+  function renderCatList() {
+    const filtered = _catData.filter(c => c.cat_type === _catType);
+    if (filtered.length === 0) {
+      $("cat-list").innerHTML = '<div class="empty"><p>Нет категорий</p></div>';
+      return;
+    }
+    $("cat-list").innerHTML = filtered.map(c => `
+      <div class="cat-row" id="cat-row-${c.id}">
+        <div class="cat-name">${esc(c.name)}</div>
+        <div class="cat-kw">${c.keywords ? esc(c.keywords) : '<span style="color:#ccc;">нет ключевых слов</span>'}</div>
+        <div class="cat-actions">
+          <button class="btn btn-ghost btn-sm" onclick="editCat(${c.id})">&#9998;</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteCat(${c.id})">&#10005;</button>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  async function addCategory() {
+    const name = $("cat-new-name").value.trim();
+    const kw = $("cat-new-kw").value.trim();
+    if (!name) return toast("Введите название категории", false);
+    if (kw) {
+      const conflicts = checkConflictsBeforeAdd(kw);
+      if (conflicts.length > 0) {
+        const msg = conflicts.map(c => `«${c.word}» → ${c.catName} (${c.catType})`).join("\n");
+        if (!confirm("Обнаружены конфликты ключевых слов:\n\n" + msg + "\n\nВсё равно добавить?")) return;
+      }
+    }
+    try {
+      await api("/api/admin/categories", {
+        method: "POST",
+        body: JSON.stringify({ project: _catProject, name, cat_type: _catType, keywords: kw })
+      });
+      toast("Категория добавлена");
+      $("cat-new-name").value = ""; $("cat-new-kw").value = "";
+      loadCategories();
+    } catch (e) { toast("Ошибка: " + e.message, false); }
+  }
+
+  function editCat(id) {
+    const cat = _catData.find(c => c.id === id);
+    if (!cat) return;
+    const row = $("cat-row-" + id);
+    if (!row) return;
+    row.className = "cat-edit-row";
+    row.innerHTML = `
+      <input id="cat-edit-name-${id}" value="${esc(cat.name)}" style="flex:2; min-width:140px;">
+      <input id="cat-edit-kw-${id}" value="${cat.keywords ? esc(cat.keywords) : ''}" placeholder="ключевые слова" style="flex:3; min-width:180px;">
+      <div class="cat-actions">
+        <button class="btn btn-primary btn-sm" onclick="saveCat(${id})">&#10003;</button>
+        <button class="btn btn-ghost btn-sm" onclick="renderCatList()">&#10005;</button>
+      </div>
+    `;
+  }
+
+  async function saveCat(id) {
+    const cat = _catData.find(c => c.id === id);
+    if (!cat) return;
+    const name = $("cat-edit-name-" + id).value.trim();
+    const kw = $("cat-edit-kw-" + id).value.trim();
+    if (!name) return toast("Название обязательно", false);
+    if (kw) {
+      const conflicts = checkConflictsBeforeAdd(kw).filter(c => {
+        // Ignore conflicts with the category being edited
+        const self = _catData.find(x => x.id === id);
+        return !(self && c.catName === self.name);
+      });
+      if (conflicts.length > 0) {
+        const msg = conflicts.map(c => `«${c.word}» → ${c.catName} (${c.catType})`).join("\n");
+        if (!confirm("Обнаружены конфликты ключевых слов:\n\n" + msg + "\n\nВсё равно сохранить?")) return;
+      }
+    }
+    try {
+      await api("/api/admin/categories/" + id, {
+        method: "PUT",
+        body: JSON.stringify({ project: cat.project, name, cat_type: cat.cat_type, keywords: kw })
+      });
+      toast("Категория обновлена");
+      loadCategories();
+    } catch (e) { toast("Ошибка: " + e.message, false); }
+  }
+
+  async function deleteCat(id) {
+    const cat = _catData.find(c => c.id === id);
+    if (!confirm('Удалить категорию «' + (cat ? cat.name : id) + '»?')) return;
+    try {
+      await api("/api/admin/categories/" + id, { method: "DELETE" });
+      toast("Категория удалена");
+      loadCategories();
+    } catch (e) { toast("Ошибка: " + e.message, false); }
+  }
+
+  /* ─── Keyword Conflict Checker ─── */
+  function checkKeywords() {
+    const input = $("kw-check-input").value.trim();
+    const box = $("kw-check-results");
+    if (!input) { box.innerHTML = ""; return; }
+
+    const words = input.split(",").map(w => w.trim().toLowerCase()).filter(Boolean);
+    if (words.length === 0) { box.innerHTML = ""; return; }
+
+    const results = words.map(word => {
+      const conflicts = [];
+      _catData.forEach(cat => {
+        if (!cat.keywords) return;
+        const catKws = cat.keywords.split(",").map(k => k.trim().toLowerCase());
+        catKws.forEach(kw => {
+          if (kw && (kw === word || kw.includes(word) || word.includes(kw))) {
+            const typeLabel = cat.cat_type === "income" ? "доход" : "расход";
+            conflicts.push({
+              catName: cat.name,
+              catType: typeLabel,
+              matchedKw: kw,
+              exact: kw === word
+            });
+          }
+        });
+      });
+      return { word, conflicts };
+    });
+
+    box.innerHTML = results.map(r => {
+      if (r.conflicts.length === 0) {
+        return `<div style="display:flex; align-items:center; gap:8px; padding:8px 12px; margin-bottom:6px; border-radius:8px; background:var(--ok-light); border:1px solid #bbf7d0;">
+          <span style="color:var(--ok); font-size:16px; flex-shrink:0;">&#10003;</span>
+          <span><b>${esc(r.word)}</b> — свободно, конфликтов нет</span>
+        </div>`;
+      }
+      return r.conflicts.map(c => {
+        const partial = !c.exact;
+        const color = partial ? "#f59e0b" : "var(--danger)";
+        const bg = partial ? "#fffbeb" : "var(--danger-light)";
+        const border = partial ? "#fde68a" : "#fecaca";
+        const icon = partial ? "&#9888;" : "&#10007;";
+        const matchType = c.exact
+          ? "точное совпадение"
+          : (c.matchedKw.includes(r.word) ? `«${esc(c.matchedKw)}» содержит «${esc(r.word)}»` : `«${esc(r.word)}» содержит «${esc(c.matchedKw)}»`);
+        return `<div style="display:flex; align-items:flex-start; gap:8px; padding:8px 12px; margin-bottom:6px; border-radius:8px; background:${bg}; border:1px solid ${border};">
+          <span style="color:${color}; font-size:16px; flex-shrink:0;">${icon}</span>
+          <div>
+            <div><b>${esc(r.word)}</b> — конфликт с категорией <b>«${esc(c.catName)}»</b> <span class="badge" style="background:#f3f4f6; color:var(--muted);">${c.catType}</span></div>
+            <div style="font-size:12px; color:var(--muted); margin-top:2px;">${matchType}</div>
+          </div>
+        </div>`;
+      }).join("");
+    }).join("");
+  }
+
+  /* ─── Check ALL existing keywords ─── */
+  function checkAllKeywords() {
+    const box = $("kw-check-results");
+    const conflicts = [];
+    const seen = new Set();
+
+    for (let i = 0; i < _catData.length; i++) {
+      const catA = _catData[i];
+      if (!catA.keywords) continue;
+      const kwsA = catA.keywords.split(",").map(k => k.trim().toLowerCase()).filter(Boolean);
+
+      for (let j = i + 1; j < _catData.length; j++) {
+        const catB = _catData[j];
+        if (!catB.keywords) continue;
+        const kwsB = catB.keywords.split(",").map(k => k.trim().toLowerCase()).filter(Boolean);
+
+        for (const kwA of kwsA) {
+          for (const kwB of kwsB) {
+            if (kwA === kwB || kwA.includes(kwB) || kwB.includes(kwA)) {
+              const key = [catA.id, catB.id, kwA, kwB].sort().join("|");
+              if (seen.has(key)) continue;
+              seen.add(key);
+              conflicts.push({
+                kwA, kwB,
+                catA: catA.name, typeA: catA.cat_type === "income" ? "доход" : "расход",
+                catB: catB.name, typeB: catB.cat_type === "income" ? "доход" : "расход",
+                exact: kwA === kwB
+              });
+            }
+          }
+        }
+      }
+    }
+
+    if (conflicts.length === 0) {
+      box.innerHTML = `<div style="display:flex; align-items:center; gap:8px; padding:12px 16px; border-radius:8px; background:var(--ok-light); border:1px solid #bbf7d0;">
+        <span style="color:var(--ok); font-size:18px;">&#10003;</span>
+        <span><b>Конфликтов не найдено</b> — все ${_catData.length} категорий проверены</span>
+      </div>`;
+      return;
+    }
+
+    box.innerHTML = `<div style="margin-bottom:10px; font-size:13px; color:var(--muted);">Найдено конфликтов: <b>${conflicts.length}</b></div>` +
+      conflicts.map(c => {
+        const color = c.exact ? "var(--danger)" : "#f59e0b";
+        const bg = c.exact ? "var(--danger-light)" : "#fffbeb";
+        const border = c.exact ? "#fecaca" : "#fde68a";
+        const icon = c.exact ? "&#10007;" : "&#9888;";
+        const matchInfo = c.exact
+          ? `точное совпадение: <b>«${esc(c.kwA)}»</b>`
+          : `<b>«${esc(c.kwA)}»</b> ↔ <b>«${esc(c.kwB)}»</b> (частичное)`;
+        return `<div style="display:flex; align-items:flex-start; gap:8px; padding:10px 14px; margin-bottom:6px; border-radius:8px; background:${bg}; border:1px solid ${border};">
+          <span style="color:${color}; font-size:16px; flex-shrink:0;">${icon}</span>
+          <div>
+            <div><b>«${esc(c.catA)}»</b> <span class="badge" style="background:#f3f4f6; color:var(--muted);">${c.typeA}</span> ↔ <b>«${esc(c.catB)}»</b> <span class="badge" style="background:#f3f4f6; color:var(--muted);">${c.typeB}</span></div>
+            <div style="font-size:12px; color:var(--muted); margin-top:3px;">${matchInfo}</div>
+          </div>
+        </div>`;
+      }).join("");
+  }
+
+  /* Auto-check on add */
+  function checkConflictsBeforeAdd(keywords) {
+    if (!keywords) return [];
+    const words = keywords.split(",").map(w => w.trim().toLowerCase()).filter(Boolean);
+    const found = [];
+    words.forEach(word => {
+      _catData.forEach(cat => {
+        if (!cat.keywords) return;
+        const catKws = cat.keywords.split(",").map(k => k.trim().toLowerCase());
+        if (catKws.some(kw => kw && (kw === word || kw.includes(word) || word.includes(kw)))) {
+          found.push({ word, catName: cat.name, catType: cat.cat_type === "income" ? "доход" : "расход" });
+        }
+      });
+    });
+    return found;
+  }
+
+  /* ─── Kassa Management ─── */
+  let _kassaProject = "main";
+
+  async function loadKassas() {
+    try {
+      const data = await api("/api/admin/kassas?project=" + _kassaProject);
+      const kassas = data.kassas;
+      $("stat-kassas").textContent = kassas.length;
+      $("kassa-rename-select").innerHTML = kassas.map(k =>
+        `<option value="${esc(k.name)}">${esc(k.name)} (${k.currency})</option>`
+      ).join("");
+    } catch (e) { toast("Ошибка загрузки касс: " + e.message, false); }
+    loadDeletedKassas();
+  }
+
+  async function loadDeletedKassas() {
+    const box = $("deleted-kassas-list");
+    try {
+      const data = await api("/api/admin/deleted_kassas?project=" + _kassaProject);
+      const kassas = data.kassas || [];
+      if (kassas.length === 0) {
+        box.innerHTML = '<div class="empty"><p>Нет удалённых касс</p></div>';
+        return;
+      }
+      box.innerHTML = kassas.map(k => `
+        <div style="display:flex; align-items:center; justify-content:space-between; padding:12px 0; border-bottom:1px solid var(--line);">
+          <span><b>${esc(k.name)}</b> <span style="color:var(--muted);">(${k.currency})</span></span>
+          <button class="btn btn-success btn-sm" onclick="restoreKassa(${k.id}, '${esc(k.name)}')">Восстановить</button>
+        </div>
+      `).join("");
+    } catch (e) { box.innerHTML = '<div style="color:red; padding:16px;">Ошибка: ' + e.message + '</div>'; }
+  }
+
+  async function restoreKassa(id, name) {
+    if (!confirm('Восстановить кассу «' + name + '»?')) return;
+    try {
+      await api("/api/admin/restore_kassa/" + id, { method: "POST" });
+      toast("Касса «" + name + "» восстановлена!");
+      loadKassas();
+    } catch (e) { toast("Ошибка: " + e.message, false); }
+  }
+
+  async function renameKassa() {
+    const oldName = $("kassa-rename-select").value;
+    const newName = $("kassa-rename-new").value.trim();
+    if (!oldName) return toast("Выберите кассу", false);
+    if (!newName) return toast("Введите новое название", false);
+    if (!confirm('Переименовать кассу «' + oldName + '» в «' + newName + '»?')) return;
+    try {
+      await api("/api/kassa/" + encodeURIComponent(oldName) + "/rename", {
+        method: "PUT",
+        body: JSON.stringify({ new_name: newName })
+      });
+      toast("Касса переименована!");
+      $("kassa-rename-new").value = "";
+      loadKassas();
+    } catch (e) { toast("Ошибка: " + e.message, false); }
+  }
+
+  /* ─── Transaction History ─── */
+  const CUR_MAP = { "AZN": "₼", "RUB": "₽", "USD": "$", "AED": "AED" };
+  const TYPE_MAP = { "приход": "Приход", "расход": "Расход", "перевод": "Перевод" };
+  const TYPE_BADGE_MAP = { "приход": "badge-income", "расход": "badge-expense", "перевод": "badge-transfer" };
+  let _allTx = [];
+
+  async function loadAllTransactions() {
+    try {
+      const data = await api("/api/admin/transactions");
+      _allTx = data.transactions || [];
+      buildMonthFilter();
+      filterByMonth();
+    } catch (e) {
+      $("tx-history-table").innerHTML = '<tr><td colspan="9" style="color:red; padding:16px;">Ошибка: ' + e.message + '</td></tr>';
+    }
+  }
+
+  function buildMonthFilter() {
+    const months = new Set();
+    _allTx.forEach(t => { if (t.date) months.add(t.date.substring(0, 7)); });
+    const sorted = Array.from(months).sort().reverse();
+    const sel = $("tx-month-filter");
+    sel.innerHTML = '<option value="">Все месяцы</option>';
+    const monthNames = ["Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"];
+    sorted.forEach(m => {
+      const [y, mon] = m.split("-");
+      sel.innerHTML += `<option value="${m}">${monthNames[parseInt(mon) - 1]} ${y}</option>`;
+    });
+  }
+
+  function filterByMonth() {
+    const month = $("tx-month-filter").value;
+    const filtered = month ? _allTx.filter(t => t.date && t.date.startsWith(month)) : _allTx;
+    renderTxHistory(filtered);
+  }
+
+  function renderTxHistory(txs) {
+    const tb = $("tx-history-table");
+    tb.innerHTML = "";
+    if (txs.length === 0) {
+      tb.innerHTML = '<tr><td colspan="9"><div class="empty"><p>Нет транзакций</p></div></td></tr>';
+      $("tx-count").textContent = "";
+      return;
+    }
+    txs.forEach(t => {
+      const sym = CUR_MAP[t.currency] || t.currency;
+      const paidIcon = t.paid ? "&#9989;" : "&#11036;";
+      const move = t.to_kassa ? ` → ${esc(t.to_kassa)}` : "";
+      const tr = document.createElement("tr");
+      if (t.paid) tr.style.opacity = "0.55";
+      const paidTd = `<td style="font-size:16px; cursor:pointer;" onclick="adminTogglePaid(${t.id}, this)" title="${t.paid ? 'Оплачено' : 'Не оплачено'}">${paidIcon}</td>`;
+      tr.innerHTML = `
+        <td style="font-size:12px; white-space:nowrap;">${esc(t.date)}</td>
+        ${paidTd}
+        <td><span class="badge ${TYPE_BADGE_MAP[t.type] || ''}">${TYPE_MAP[t.type] || t.type}</span></td>
+        <td><b>${t.amount}</b> ${sym}</td>
+        <td>${t.currency}</td>
+        <td>${esc(t.category || "")}</td>
+        <td style="font-size:12px; max-width:200px; word-break:break-word;">${esc(t.comment || "")}</td>
+        <td>${esc(t.kassa)}${move}</td>
+        <td>${esc(t.who)}</td>
+      `;
+      tb.appendChild(tr);
+    });
+    $("tx-count").textContent = "Показано: " + txs.length + " из " + _allTx.length;
+  }
+
+  async function adminTogglePaid(id, el) {
+    try {
+      const data = await api("/api/transaction/" + id + "/paid", { method: "PUT" });
+      const tx = _allTx.find(t => t.id === id);
+      if (tx) { tx.paid = data.paid; }
+      el.innerHTML = data.paid ? "&#9989;" : "&#11036;";
+      el.title = data.paid ? "Оплачено" : "Не оплачено";
+      el.closest("tr").style.opacity = data.paid ? "0.55" : "1";
+    } catch (e) { toast("Ошибка: " + e.message, false); }
+  }
+
+  /* ─── Init ─── */
+  document.addEventListener("DOMContentLoaded", () => {
+    loadData();
+    loadCategories();
+    loadAuditLog();
+    loadAllTransactions();
+    loadKassas();
+  });
+</script>
+</body>
+</html>
